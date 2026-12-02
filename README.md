@@ -7,14 +7,14 @@
 One small file, `svetra.yaml`, compiles to a locked-down Supabase backend,
 and writes the tests that prove it on your real database.
 
-[![CI](https://github.com/555aaditya/Svetra/actions/workflows/ci.yml/badge.svg)](https://github.com/555aaditya/Svetra/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/555aaditya/Svetra?color=2ea88a)](https://github.com/555aaditya/Svetra/releases)
+[![CI](https://github.com/svetra-lab/Svetra/actions/workflows/ci.yml/badge.svg)](https://github.com/svetra-lab/Svetra/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/svetra-lab/Svetra?color=2ea88a)](https://github.com/svetra-lab/Svetra/releases)
 [![npm](https://img.shields.io/npm/v/svetra?color=cb3837)](https://www.npmjs.com/package/svetra)
 [![crates.io](https://img.shields.io/crates/v/svetra?color=e6892f)](https://crates.io/crates/svetra)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24262588.svg)](https://doi.org/10.5281/zenodo.24262588)
 
-[**Website**](https://555aaditya.github.io/Svetra/) ·
+[**Website**](https://svetra-lab.github.io/Svetra/) ·
 [Install](#install) ·
 [Format](docs/format.md) ·
 [Compiler](docs/compiler.md) ·
@@ -70,7 +70,7 @@ Every table is closed by default. Here, people can read only their own accounts,
 On macOS or Linux, this downloads a release and checks its SHA-256:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/555aaditya/Svetra/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/svetra-lab/Svetra/main/install.sh | sh
 ```
 
 Or with Node 18+, on macOS, Linux or Windows. The npm package downloads the same release binary on first run, checks its SHA-256, and caches it:
@@ -89,7 +89,7 @@ export NODE_EXTRA_CA_CERTS=/path/to/proxy-root.pem
 
 Your IT team can give you the certificate. On macOS it's usually in the System keychain: `security find-certificate -c "<proxy name>" -p /Library/Keychains/System.keychain > ~/proxy-root.pem`.
 
-Or with Rust 1.88+: `cargo install svetra`. Windows builds are also on the [releases page](https://github.com/555aaditya/Svetra/releases).
+Or with Rust 1.88+: `cargo install svetra`. Windows builds are also on the [releases page](https://github.com/svetra-lab/Svetra/releases).
 
 ## Quick start
 
@@ -171,7 +171,7 @@ It validates first and writes nothing if there are errors. The output is byte-id
 **Editor support:** add this as the first line of `svetra.yaml` for autocomplete in VS Code, Zed or Neovim:
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/555aaditya/Svetra/main/schema/svetra.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/svetra-lab/Svetra/main/schema/svetra.schema.json
 ```
 
 The full format is specified in [`docs/format.md`](docs/format.md).

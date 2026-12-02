@@ -12,7 +12,7 @@ Version 0.1 covers one target: Supabase (PostgreSQL with row-level security and 
 - **Editor support:** `schema/svetra.schema.json` gives autocomplete and inline checks in editors that use the YAML language server (VS Code, Zed, Neovim). Add this as the first line of `svetra.yaml`:
 
   ```yaml
-  # yaml-language-server: $schema=https://raw.githubusercontent.com/555aaditya/Svetra/main/schema/svetra.schema.json
+  # yaml-language-server: $schema=https://raw.githubusercontent.com/svetra-lab/Svetra/main/schema/svetra.schema.json
   ```
 
   The schema covers keys, types and names. `svetra validate` remains the authority and checks much more: references, policies, expressions and money.

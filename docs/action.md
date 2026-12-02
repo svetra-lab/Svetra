@@ -37,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
-      - uses: 555aaditya/Svetra@v0.9.0
+      - uses: svetra-lab/Svetra@v0.9.0
 ```
 
 | Input | Default | Meaning |

@@ -48,8 +48,8 @@ Then ask it, or run, `npx svetra explain` and `npx svetra view`, and see if you 
 
 Any of these is fine:
 
-- File an [**I tried it**](https://github.com/555aaditya/Svetra/issues/new?template=tried_it.md) report.
-- Post in [Discussions](https://github.com/555aaditya/Svetra/discussions).
+- File an [**I tried it**](https://github.com/svetra-lab/Svetra/issues/new?template=tried_it.md) report.
+- Post in [Discussions](https://github.com/svetra-lab/Svetra/discussions).
 - Say it out loud on a call, if we arranged one.
 
 The most useful reports name the exact line or moment you got stuck and what you expected. "It worked" is useful too.

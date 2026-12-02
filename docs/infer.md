@@ -157,7 +157,7 @@ One file. It starts with a header comment, then the findings, then the YAML.
 # svetra check found 2 critical, 3 warnings and 1 note:
 #   critical  public.orders: Anyone on the internet can read every row of public.orders: row-level security is off.
 #   ...
-# yaml-language-server: $schema=https://raw.githubusercontent.com/555aaditya/Svetra/main/schema/svetra.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/svetra-lab/Svetra/main/schema/svetra.schema.json
 svetra: "0.1"
 system: App   # rename
 
