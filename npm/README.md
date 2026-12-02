@@ -20,4 +20,4 @@ export NODE_EXTRA_CA_CERTS=/path/to/proxy-root.pem
 
 Your IT team can give you the certificate. On macOS it's usually in the System keychain: `security find-certificate -c "<proxy name>" -p /Library/Keychains/System.keychain > ~/proxy-root.pem`.
 
-Website: https://555aaditya.github.io/Svetra/ · Source and docs: https://github.com/555aaditya/Svetra · MIT licence
+Website: https://svetra-lab.github.io/Svetra/ · Source and docs: https://github.com/svetra-lab/Svetra · MIT licence

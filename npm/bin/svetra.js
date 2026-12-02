@@ -41,7 +41,7 @@ async function download(url) {
 async function install(target, exe) {
   const base =
     process.env.SVETRA_BASE_URL ||
-    `https://github.com/555aaditya/Svetra/releases/download/v${version}`;
+    `https://github.com/svetra-lab/Svetra/releases/download/v${version}`;
   const file = `svetra-${target}.${process.platform === "win32" ? "zip" : "tar.gz"}`;
   console.error(`svetra: downloading ${version} for ${target} (first run only)`);
   const [archive, sums] = await Promise.all([

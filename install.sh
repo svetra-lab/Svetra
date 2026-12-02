@@ -1,14 +1,14 @@
 #!/bin/sh
 # Install svetra from GitHub Releases, checking its SHA-256 checksum.
 #
-#   curl -fsSL https://raw.githubusercontent.com/555aaditya/Svetra/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/svetra-lab/Svetra/main/install.sh | sh
 #
 # SVETRA_VERSION      a tag such as v0.1.0 (default: the latest release)
 # SVETRA_INSTALL_DIR  where to put the binary (default: ~/.local/bin)
 # SVETRA_BASE_URL     download from somewhere else, such as a mirror or a local test folder
 set -eu
 
-repo="555aaditya/Svetra"
+repo="svetra-lab/Svetra"
 version="${SVETRA_VERSION:-latest}"
 dir="${SVETRA_INSTALL_DIR:-$HOME/.local/bin}"
 
