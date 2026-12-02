@@ -5,8 +5,8 @@ type: software
 authors:
   - given-names: Aaditya
     family-names: Sinha
-version: 0.8.6
-date-released: 2026-12-01
+version: 0.8.7
+date-released: 2026-12-03
 license: MIT
 repository-code: "https://github.com/svetra-lab/Svetra"
 url: "https://svetra-lab.github.io/Svetra/"
