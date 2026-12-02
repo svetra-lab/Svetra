@@ -11,7 +11,7 @@
 #   critical  public.order_items: Anyone on the internet can read, add, change and delete every row of public.order_items: row-level security is off.
 #   warning   public.product_names: public.product_names runs with its owner's rights, so it skips the row-level security of the tables it reads.
 #   warning   public.products: Anyone on the internet can read every row of public.products (policy products_read). Fine for public data; a leak otherwise.
-# yaml-language-server: $schema=https://raw.githubusercontent.com/555aaditya/Svetra/main/schema/svetra.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/svetra-lab/Svetra/main/schema/svetra.schema.json
 svetra: "0.1"
 system: App   # rename
 

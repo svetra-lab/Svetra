@@ -214,7 +214,7 @@ pub const SKILL: &str = include_str!("skill.md");
 /// The `svetra.yaml` that `init` writes when there's none: one entity people own, its rule,
 /// and safe sign-in settings.
 pub const STARTER: &str = r#"# The design of your app. Your agent edits it with you; `svetra validate` checks every change.
-# yaml-language-server: $schema=https://raw.githubusercontent.com/555aaditya/Svetra/main/schema/svetra.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/svetra-lab/Svetra/main/schema/svetra.schema.json
 svetra: "0.1"
 system: App
 

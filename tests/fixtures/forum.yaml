@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/555aaditya/Svetra/main/schema/svetra.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/svetra-lab/Svetra/main/schema/svetra.schema.json
 #
 # A small forum that shows what `on_delete` does when a row that others point at is deleted:
 #   Board    <- Thread    cascade:   deleting a board deletes its threads

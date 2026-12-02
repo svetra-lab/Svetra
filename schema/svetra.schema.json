@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/555aaditya/Svetra/main/schema/svetra.schema.json",
+  "$id": "https://raw.githubusercontent.com/svetra-lab/Svetra/main/schema/svetra.schema.json",
   "title": "svetra.yaml, format 0.1",
   "description": "Entities, policies and holes of a Svetra project. See docs/format.md. This schema gives editors autocomplete; `svetra validate` is the authority and checks much more.",
   "type": "object",

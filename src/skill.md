@@ -78,4 +78,4 @@ holes:
     when: "booking.customer == auth.user"
 ```
 
-The full specification is at https://github.com/555aaditya/Svetra/tree/main/docs.
+The full specification is at https://github.com/svetra-lab/Svetra/tree/main/docs.

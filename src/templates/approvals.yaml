@@ -1,6 +1,6 @@
 # Approvals. Someone writes a document and sends it to a reviewer, who approves or rejects it.
 # Edit this file (or ask your coding agent to), then run `svetra validate`.
-# yaml-language-server: $schema=https://raw.githubusercontent.com/555aaditya/Svetra/main/schema/svetra.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/svetra-lab/Svetra/main/schema/svetra.schema.json
 svetra: "0.1"
 system: Approvals
 

@@ -1348,7 +1348,7 @@ fn build(snap: &Value, rejected: &[(String, String)]) -> Result<(Draft, Vec<Plac
             );
         }
     }
-    head += "# yaml-language-server: $schema=https://raw.githubusercontent.com/555aaditya/Svetra/main/schema/svetra.schema.json\n";
+    head += "# yaml-language-server: $schema=https://raw.githubusercontent.com/svetra-lab/Svetra/main/schema/svetra.schema.json\n";
     head += "svetra: \"0.1\"\nsystem: App   # rename\n\nentities:\n";
     Ok((
         Draft {

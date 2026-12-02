@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/555aaditya/Svetra/main/schema/svetra.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/svetra-lab/Svetra/main/schema/svetra.schema.json
 #
 # A profile table keyed by the signed-in person, as Supabase's own examples have it: the primary key
 # is the auth user's id, so a person has at most one profile. Each person's own row is the only one

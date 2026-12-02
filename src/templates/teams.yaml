@@ -1,6 +1,6 @@
 # Teams. People belong to a team and share its tasks; other teams can't see them.
 # Edit this file (or ask your coding agent to), then run `svetra validate`.
-# yaml-language-server: $schema=https://raw.githubusercontent.com/555aaditya/Svetra/main/schema/svetra.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/svetra-lab/Svetra/main/schema/svetra.schema.json
 svetra: "0.1"
 system: Teams
 
