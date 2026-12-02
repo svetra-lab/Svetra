@@ -7,7 +7,7 @@ import { marked } from "marked";
 const root = import.meta.dirname;
 const out = path.join(root, "dist", "docs");
 const BASE = "/Svetra/docs/";
-const GITHUB = "https://github.com/555aaditya/Svetra";
+const GITHUB = "https://github.com/svetra-lab/Svetra";
 
 // slug -> [source file, nav label]. Order is the sidebar order.
 const groups = [
@@ -141,7 +141,7 @@ function shell({ title, slug, body, toc, prev, next, source }) {
   const desc = "Svetra documentation: design your app's data in svetra.yaml, get a locked-down Supabase backend and tests that prove it.";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} · Svetra docs</title><meta name="description" content="${esc(desc)}">
-<link rel="canonical" href="https://555aaditya.github.io${url(slug).slice(0)}">
+<link rel="canonical" href="https://svetra-lab.github.io${url(slug).slice(0)}">
 <script>${themeInit}</script><style>${css}</style></head><body>
 <header><div class="bar"><a class="brand" href="/Svetra/">Svetra<span>docs</span></a><nav aria-label="Main"><a href="/Svetra/">Home</a><a href="${GITHUB}">GitHub</a><button class="theme" id="t" type="button" aria-label="Toggle light and dark mode">Theme</button></nav></div></header>
 <div class="layout"><aside aria-label="Docs">${nav}</aside><main>${body}${pn}<p class="edit"><a href="${GITHUB}/blob/main/${source}">Edit this page on GitHub</a></p></main>${tocHtml}</div>

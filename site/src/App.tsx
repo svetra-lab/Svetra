@@ -7,7 +7,7 @@ import { Terminal } from "@/site/Terminal";
 import { ThemeToggle } from "@/site/ThemeToggle";
 import { cx } from "@/utils/cx";
 
-const GITHUB = "https://github.com/555aaditya/Svetra";
+const GITHUB = "https://github.com/svetra-lab/Svetra";
 
 function Section({ id, eyebrow, title, children, className }: { id?: string; eyebrow?: string; title: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
