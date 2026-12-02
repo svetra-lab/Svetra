@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.8.7 (2026-12-03)
 
+`check` gives advice that works for materialized views, and Svetra now lives at `svetra-lab/Svetra`.
+
+- **Svetra moved to `github.com/svetra-lab/Svetra`.** The installer, the npm package, the schema URL, the GitHub Action reference, the docs and the website (https://svetra-lab.github.io/Svetra/) point there. Versions up to 0.8.6 keep working from the old repository. For the GitHub Action, use `uses: svetra-lab/Svetra@v0.8.7` or later.
 - **`check` no longer gives impossible advice for a materialized view.** It said `alter view ... set (security_invoker = true)`, which PostgreSQL rejects (`"mv" is not a view`; materialized views have no such option). A materialized view now has its own `view_bypass` message and the fix `revoke select ... from public, anon, authenticated`. The snapshot query reports `materialized`.
 
 ## 0.8.6 (2026-12-01)
