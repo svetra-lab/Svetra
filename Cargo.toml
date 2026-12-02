@@ -5,13 +5,13 @@ edition = "2024"
 rust-version = "1.88"
 description = "You design the data, Svetra makes it safe: compiles a small svetra.yaml into locked-down Postgres, row-level security and Zod types for Supabase."
 readme = "README.md"
-homepage = "https://555aaditya.github.io/Svetra/"
+homepage = "https://svetra-lab.github.io/Svetra/"
 keywords = ["supabase", "postgres", "row-level-security", "compiler", "cli"]
 categories = ["command-line-utilities", "database", "development-tools"]
 # The crate ships the source, the specs and the schema; not the whitepaper, the test fixtures or the agent evaluation.
 exclude = ["Svetra.pdf", "tests/", "scripts/", ".github/", "npm/", "site/", "eval/"]
 license = "MIT"
-repository = "https://github.com/555aaditya/Svetra"
+repository = "https://github.com/svetra-lab/Svetra"
 
 [dependencies]
 serde_json = { version = "1", features = ["preserve_order"] }

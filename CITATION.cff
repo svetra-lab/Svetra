@@ -8,8 +8,8 @@ authors:
 version: 0.8.6
 date-released: 2026-12-01
 license: MIT
-repository-code: "https://github.com/555aaditya/Svetra"
-url: "https://555aaditya.github.io/Svetra/"
+repository-code: "https://github.com/svetra-lab/Svetra"
+url: "https://svetra-lab.github.io/Svetra/"
 abstract: >-
   Svetra compiles a small typed design, svetra.yaml, into a PostgreSQL schema with row-level
   security on every table, TypeScript and Zod types, sign-in settings, and pgTAP access tests

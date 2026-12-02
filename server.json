@@ -4,7 +4,7 @@
   "title": "Svetra",
   "description": "Design an app's data and access rules, validate them, and explain who can see what.",
   "repository": {
-    "url": "https://github.com/555aaditya/Svetra",
+    "url": "https://github.com/svetra-lab/Svetra",
     "source": "github"
   },
   "version": "0.8.6",
