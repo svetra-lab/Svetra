@@ -152,7 +152,7 @@ svetra compile svetra.yaml --check  # writes nothing; fails if they are stale or
 
 Roles work too: declare `admin`, or `staff` scoped to one location, and use `has_role('staff', location)` in a rule. `explain` then says "People with the staff role for a booking's location can see and change that booking."
 
-**Built for your agent.** `svetra mcp` serves `validate`, `compile`, `explain`, `context` and `graph` to any MCP agent, with JSON results it can act on. For Claude Code, `svetra init` sets up a project in one step: the Svetra skill in `.claude/skills/`, the MCP server in `.mcp.json`, and a starter `svetra.yaml`. Or add just the server: `claude mcp add svetra -- npx -y svetra mcp`.
+**Built for your agent.** `svetra mcp` serves `validate`, `compile`, `explain`, `context` and `graph` to any MCP agent, with JSON results it can act on. For Claude Code, `svetra init` sets up a project in one step: the Svetra skill in `.claude/skills/`, the MCP server in `.mcp.json`, and a starter `svetra.yaml`. Or add just the server: `claude mcp add svetra -- npx -y svetra mcp`. The server is listed in the [official MCP registry](https://registry.modelcontextprotocol.io/v0/servers?search=svetra) as `io.github.555aaditya/svetra`.
 
 **A state change is a policy, not custom code.** A policy's `when` is the row as it is and its `check` is the row after an update, so "a draft may become submitted, a submitted document approved or rejected, and nothing else" is a few lines of `svetra.yaml`. A `restrictive: true` policy must hold on top of the others, so "suspended people can't write" is one rule. The generated tests try every value a rule reads and prove it on your database ([spec](docs/update-check.md)).
 
