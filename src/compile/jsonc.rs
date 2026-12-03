@@ -222,6 +222,70 @@ pub fn keys(src: &str, path: &[&str]) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// One scalar or array in the file: its object path joined with `.` (as a TOML table is named),
+/// its key, its source text with comments removed, and its 1-based line.
+#[derive(Debug, PartialEq)]
+pub struct Entry {
+    pub table: String,
+    pub key: String,
+    pub value: String,
+    pub line: usize,
+}
+
+/// Every value in the file that isn't an object, in order. `None` when `src` can't be read.
+pub fn entries(src: &str) -> Option<Vec<Entry>> {
+    fn walk(src: &str, v: &Value, table: &str, out: &mut Vec<Entry>) {
+        for m in members(v) {
+            if matches!(m.value.kind, Kind::Object(_)) {
+                let inner = if table.is_empty() {
+                    m.key.clone()
+                } else {
+                    format!("{table}.{}", m.key)
+                };
+                walk(src, &m.value, &inner, out);
+            } else {
+                out.push(Entry {
+                    table: table.to_string(),
+                    key: m.key.clone(),
+                    value: without_comments(&src[m.value.start..m.value.end]),
+                    line: src[..m.value.start].matches('\n').count() + 1,
+                });
+            }
+        }
+    }
+    let root = parse(src)?;
+    let mut out = Vec::new();
+    walk(src, &root, "", &mut out);
+    Some(out)
+}
+
+/// `text` without `//` and `/* */` comments, and with its lines joined. Strings are kept whole.
+fn without_comments(text: &str) -> String {
+    let mut p = Parser {
+        s: text.as_bytes(),
+        i: 0,
+    };
+    let mut out = Vec::new();
+    while p.i < p.s.len() {
+        let start = p.i;
+        if p.s[p.i] == b'"' {
+            if p.string().is_none() {
+                p.i = p.s.len();
+            }
+            out.extend_from_slice(&p.s[start..p.i.min(p.s.len())]);
+            continue;
+        }
+        p.skip();
+        if p.i > start {
+            out.push(b' ');
+        } else {
+            out.push(p.s[p.i]);
+            p.i += 1;
+        }
+    }
+    String::from_utf8_lossy(&out).trim().to_string()
+}
+
 /// Whether `src` is an object this reader understands.
 pub fn readable(src: &str) -> bool {
     parse(src).is_some()
@@ -369,6 +433,25 @@ mod tests {
         assert!(readable(FILE));
         assert!(!readable("{ \"a\": "));
         assert!(!readable("[1]"));
+    }
+
+    #[test]
+    fn entries_name_their_table_and_line_and_drop_comments() {
+        let src = "{\n  // c\n  \"auth\": {\n    \"site_url\": \"http://x//y\",\n    \"urls\": [\n      \"a\", // one\n      /* two */ \"b\",\n    ],\n    \"email\": { \"enabled\": true }\n  }\n}\n";
+        let all = entries(src).unwrap();
+        let got: Vec<(&str, &str, &str, usize)> = all
+            .iter()
+            .map(|e| (e.table.as_str(), e.key.as_str(), e.value.as_str(), e.line))
+            .collect();
+        assert_eq!(got[0], ("auth", "site_url", "\"http://x//y\"", 4));
+        assert_eq!((got[1].0, got[1].1, got[1].3), ("auth", "urls", 5));
+        assert!(
+            !got[1].2.contains("one") && !got[1].2.contains("two"),
+            "{}",
+            got[1].2
+        );
+        assert_eq!(got[2], ("auth.email", "enabled", "true", 9));
+        assert_eq!(entries("{"), None);
     }
 
     #[test]
