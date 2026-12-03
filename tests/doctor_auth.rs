@@ -265,26 +265,65 @@ fn a_config_doctor_does_not_understand_is_a_note_and_never_a_failure() {
     }
 }
 
+/// Supabase CLI 3.4 writes config.jsonc and ignores a config.toml beside it.
 #[test]
-fn a_config_jsonc_is_named_as_not_read_and_a_config_toml_beside_it_is_not_judged() {
+fn config_jsonc_gives_the_same_findings_with_its_own_lines_and_wording() {
     let p = Project::new("jsonc");
     p.write(
         "supabase/config.jsonc",
-        "{ \"auth\": { \"minimum_password_length\": 6 } }\n",
+        "{\n  // comment\n  \"auth\": {\n    \"minimum_password_length\": 6,\n    \"enable_anonymous_sign_ins\": true,\n    \"enable_signup\": true,\n    \"site_url\": \"https://app.example.com\",\n    \"additional_redirect_urls\": [\n      \"https://*\" // any host\n    ],\n    \"email\": { \"enable_confirmations\": false }\n  }\n}\n",
     );
+    // The CLI ignores this one, so nothing may come from it.
     p.write(
         "supabase/config.toml",
-        "[auth]\nminimum_password_length = 6\n",
+        "[auth]\nminimum_password_length = 20\n",
     );
     let (code, v) = p.json();
     assert_eq!(code, 0);
-    assert_eq!(
-        auth(&v),
-        [],
-        "the CLI ignores config.toml, so doctor must not report from it"
+    assert!(auth_not_checked(&v).is_none(), "{v}");
+    let f = |kind: &str, line: u32, severity: &str| {
+        (
+            kind.to_string(),
+            format!("supabase/config.jsonc:{line}"),
+            severity.to_string(),
+        )
+    };
+    let mut got = auth(&v);
+    got.sort();
+    let mut want = vec![
+        f("anonymous_sign_ins", 5, "warning"),
+        f("email_unconfirmed", 11, "warning"),
+        f("open_signup", 6, "info"),
+        f("redirect_open", 8, "warning"),
+        f("weak_password", 4, "warning"),
+    ];
+    want.sort();
+    assert_eq!(got, want);
+    let fixes: String = v["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| f["fix"].as_str().unwrap_or_default())
+        .collect();
+    assert!(
+        fixes.contains("`\"enable_confirmations\": true` under \"auth\" > \"email\""),
+        "{fixes}"
     );
+    assert!(
+        !fixes.contains("= true"),
+        "TOML wording in a jsonc fix: {fixes}"
+    );
+}
+
+#[test]
+fn a_config_jsonc_that_is_not_an_object_is_a_note_and_never_a_failure() {
+    let p = Project::new("jsonc-bad");
+    p.write("supabase/config.jsonc", "{ \"auth\": ");
+    let (code, v) = p.json();
+    assert_eq!(code, 0);
+    assert_eq!(auth(&v), []);
     let why = auth_not_checked(&v).expect("listed under Not checked");
-    assert!(why.contains("config.jsonc is the config in use"), "{why}");
+    assert!(why.contains("was not understood"), "{why}");
 }
 
 #[test]
