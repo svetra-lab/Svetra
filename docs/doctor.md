@@ -173,7 +173,7 @@ critical  src/lib/supabase.ts:4
 
 Doctor reads how people sign in from two places, and nothing else:
 
-- **`supabase/config.jsonc`** (Supabase CLI 3.4 and later) is **not read yet.** When it exists the CLI uses it and ignores `config.toml`, so doctor lists the auth settings under "Not checked" and doesn't judge a `config.toml` beside it. `svetra compile --check` does compare the keys Svetra owns in a `config.jsonc`. Reading it here is the next step.
+- **`supabase/config.jsonc`** (Supabase CLI 3.4 and later). When it exists the CLI uses it and ignores `config.toml`, so doctor reads it and not the other. The keys, findings and severities are the same (`auth.email` is the `"email"` object inside `"auth"`), each finding names the line in `config.jsonc`, and the fixes show JSON (`"enable_confirmations": true`). A file that isn't one JSON object (comments are fine) puts the auth settings under "Not checked". The rule for a literal secret under a secret-named key (`config_secret`) still reads `config.toml` only.
 - **`supabase/config.toml`**, the Supabase CLI's file. It describes the local project, and `supabase config push` sends it to a hosted one. **Doctor reads the file, not your hosted project.** If you changed a setting in the dashboard and never pushed it, doctor doesn't see it, and says so in each auth finding's fix ("and check the same setting in the dashboard, under Authentication").
 - **`svetra.yaml`'s `auth:` section and `roles:`**, where present ([format.md](format.md#authentication)). When `config.toml` exists, its value wins, because it's what runs. When it doesn't exist, the `auth:` values are used, so a design is checked before `compile` has written anything.
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **`doctor` reads `supabase/config.jsonc`.** For a project on Supabase CLI 3.4 or later it listed the sign-in settings under "Not checked", so email confirmation, weak passwords, anonymous sign-ins, open sign-up, MFA and redirect URLs were never judged. It now reports them from `config.jsonc` with the line of each and fixes written as JSON. `config.toml` output is unchanged.
+
 ## 0.8.7 (2026-12-03)
 
 `check` gives advice that works for materialized views, and Svetra now lives at `svetra-lab/Svetra`.
