@@ -31,8 +31,27 @@ enum Val {
     Other,
 }
 
-/// A parsed `config.toml`: `(table, key, value, line)`.
-struct Config(Vec<(String, String, Val, usize)>);
+/// A parsed config file: `(table, key, value, line)`, and which file it came from.
+struct Config(Vec<(String, String, Val, usize)>, &'static str);
+
+/// How to write `key = value` in the config file in use.
+fn setting(file: &str, key: &str, value: &str) -> String {
+    if file == project::CONFIG_JSONC {
+        format!("`\"{key}\": {value}`")
+    } else {
+        format!("`{key} = {value}`")
+    }
+}
+
+/// How to name the table `auth.email` in the config file in use.
+fn table_name(file: &str, table: &str) -> String {
+    if file == project::CONFIG_JSONC {
+        let parts: Vec<String> = table.split('.').map(|p| format!("\"{p}\"")).collect();
+        parts.join(" > ")
+    } else {
+        format!("[{table}]")
+    }
+}
 
 impl Config {
     fn get(&self, table: &str, key: &str) -> Option<(&Val, usize)> {
@@ -172,7 +191,17 @@ fn parse(src: &str) -> Result<Config, usize> {
         }
         out.push((table.clone(), key.to_string(), value(&raw), at));
     }
-    Ok(Config(out))
+    Ok(Config(out, project::CONFIG))
+}
+
+/// Reads `config.jsonc`, or returns `None` when it isn't a JSON object.
+fn parse_jsonc(src: &str) -> Option<Config> {
+    let entries = crate::compile::jsonc::entries(src)?;
+    let out = entries
+        .into_iter()
+        .map(|e| (e.table, e.key, value(&e.value), e.line))
+        .collect();
+    Some(Config(out, project::CONFIG_JSONC))
 }
 
 fn find(file: &str, line: Option<usize>, kind: &'static str, severity: Severity) -> Finding {
@@ -232,23 +261,28 @@ pub fn check(dir: &Path) -> Auth {
     } else {
         auth.admin_reminder = true;
     }
-    // Supabase CLI 3.4 and later use config.jsonc and ignore config.toml. Doctor's reader is
-    // for TOML only, so say so rather than judge the settings from a file the CLI doesn't use.
-    if dir.join(project::CONFIG_JSONC).is_file() {
-        auth.not_checked = Some(format!(
-            "{} is the config in use (Supabase CLI 3.4 and later), and doctor reads only config.toml, so its sign-in settings were not read. `svetra compile --check` compares the keys Svetra owns.",
-            project::CONFIG_JSONC
-        ));
-        return auth;
-    }
-    let config_path = dir.join(project::CONFIG);
-    let config = match std::fs::read_to_string(&config_path) {
+    // Supabase CLI 3.4 and later use config.jsonc and ignore a config.toml beside it, so doctor
+    // reads the one the CLI uses.
+    let name = if dir.join(project::CONFIG_JSONC).is_file() {
+        project::CONFIG_JSONC
+    } else {
+        project::CONFIG
+    };
+    let config = match std::fs::read_to_string(dir.join(name)) {
+        Ok(src) if name == project::CONFIG_JSONC => match parse_jsonc(&src) {
+            Some(c) => Some(c),
+            None => {
+                auth.not_checked = Some(format!(
+                    "{name} was not understood (it must be one JSON object; comments are fine), so its sign-in settings were not read."
+                ));
+                return auth;
+            }
+        },
         Ok(src) => match parse(&src) {
             Ok(c) => Some(c),
             Err(line) => {
                 auth.not_checked = Some(format!(
-                    "{} was not understood (line {line}), so its sign-in settings were not read. Fix the line or run `svetra compile`.",
-                    project::CONFIG
+                    "{name} was not understood (line {line}), so its sign-in settings were not read. Fix the line or run `svetra compile`."
                 ));
                 return auth;
             }
@@ -262,7 +296,7 @@ pub fn check(dir: &Path) -> Auth {
             Err(line) => {
                 auth.not_checked = Some(format!(
                     "{} was not understood (line {line}: a sign-in setting has a value doctor can't read), so its settings were not read.",
-                    project::CONFIG
+                    c.1
                 ));
                 return auth;
             }
@@ -278,8 +312,9 @@ pub fn check(dir: &Path) -> Auth {
         },
         (None, None) => {
             auth.not_checked = Some(format!(
-                "there is no {} and no `auth:` section in {DESIGN}. Run `supabase init` to make one.",
-                project::CONFIG
+                "there is no {} or {} and no `auth:` section in {DESIGN}. Run `supabase init` to make one.",
+                project::CONFIG,
+                project::CONFIG_JSONC
             ));
             return auth;
         }
@@ -296,7 +331,9 @@ pub fn check(dir: &Path) -> Auth {
         f.message = "People can sign up with an email address they don't own, so anyone can claim anyone's address.".into();
         f.fix = if from_config {
             format!(
-                "set `enable_confirmations = true` under [auth.email] (or `confirm_email: true` in {DESIGN}){tail}."
+                "set {} under {} (or `confirm_email: true` in {DESIGN}){tail}.",
+                setting(file, "enable_confirmations", "true"),
+                table_name(file, "auth.email")
             )
         } else {
             "set `confirm_email: true` and compile.".into()
@@ -310,22 +347,34 @@ pub fn check(dir: &Path) -> Auth {
             settings.min_length
         );
         f.fix = format!(
-            "set `minimum_password_length = 10` and `password_requirements = \"lower_upper_letters_digits\"`{tail}."
+            "set {} and {}{tail}.",
+            setting(file, "minimum_password_length", "10"),
+            setting(
+                file,
+                "password_requirements",
+                "\"lower_upper_letters_digits\""
+            )
         );
         auth.findings.push(f);
     }
     if settings.anonymous {
         let mut f = find(file, l_anon, "anonymous_sign_ins", Severity::Warning);
         f.message = "Anyone can get a signed-in account without giving an email. Every rule that allows signed-in people now allows them.".into();
-        f.fix =
-            format!("set `enable_anonymous_sign_ins = false` unless your app needs guests{tail}.");
+        f.fix = format!(
+            "set {} unless your app needs guests{tail}.",
+            setting(file, "enable_anonymous_sign_ins", "false")
+        );
         auth.findings.push(f);
     }
     if settings.signup {
         let mut f = find(file, l_signup, "open_signup", Severity::Info);
-        f.message = "Anyone on the internet can create an account. Fine for a public app; for a private one, set `enable_signup = false` and invite people.".into();
+        f.message = format!(
+            "Anyone on the internet can create an account. Fine for a public app; for a private one, set {} and invite people.",
+            setting(file, "enable_signup", "false")
+        );
         f.fix = format!(
-            "if the app is private, set `enable_signup = false` (or `signup: invite_only` in {DESIGN}){tail}."
+            "if the app is private, set {} (or `signup: invite_only` in {DESIGN}){tail}.",
+            setting(file, "enable_signup", "false")
         );
         auth.findings.push(f);
     }
@@ -358,7 +407,7 @@ fn from_config(c: &Config) -> Result<Settings, usize> {
         min_length,
         anonymous,
         signup,
-        file: project::CONFIG,
+        file: c.1,
         lines: [l_conf.or(l_email), l_len, l_anon, l_signup],
     })
 }
@@ -389,7 +438,7 @@ fn mfa_off(doc: &Document, c: &Config, out: &mut Vec<Finding>) {
             });
     let Some(line) = off else { return };
     for r in doc.roles.iter().filter(|r| r.mfa) {
-        let mut f = find(project::CONFIG, Some(line), "mfa_off", Severity::Warning);
+        let mut f = find(c.1, Some(line), "mfa_off", Severity::Warning);
         f.message = format!(
             "The role {} needs a second factor, but authenticator apps are switched off, so nobody can reach it.",
             r.name
@@ -422,12 +471,7 @@ fn redirect_open(c: &Config, out: &mut Vec<Finding>) {
         } else {
             continue;
         };
-        let mut f = find(
-            project::CONFIG,
-            Some(line),
-            "redirect_open",
-            Severity::Warning,
-        );
+        let mut f = find(c.1, Some(line), "redirect_open", Severity::Warning);
         f.message =
             format!("Sign-in links may send people to addresses you don't control: {url} ({why}).");
         f.fix = format!("list only your own production addresses, {DASHBOARD}.");
