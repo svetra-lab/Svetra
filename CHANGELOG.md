@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **`check` finds people who can promote themselves.** A policy such as `using (auth.uid() = id)` lets a signed-in person update their own `role` or `is_admin` column too. `check` now warns `self_promotion` unless a `with check`, a column grant, a restrictive policy or a trigger covers that column. Re-run `check --print-query` for saved snapshots.
+
 ## 0.8.8 (2026-12-04)
 
 `check` now says when "signed-in" includes strangers, and `doctor` reads the sign-in settings Supabase CLI 3.4 writes. If you allow anonymous sign-ins, run `check` again.
