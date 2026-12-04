@@ -75,6 +75,7 @@ Answers "what is open in this database, or in these migrations?" for apps built 
 | `scratch` | with `migrations`: an empty database to build them in, instead of Docker | `--scratch URL` |
 | `strict` | with `migrations`: also fail when any migration could not be applied | `--strict` |
 | `schemas` | the schemas the API exposes. Default `["public"]` | `--schema` |
+| `guests` | `true` when anonymous sign-ins are on. Read from the project config with `local` or `migrations` | `--guests` |
 
 The result is the JSON of `svetra check --json` (`findings` and `counts`, plus `migrations` for migrations) with one more key, `summary`: a sentence with the counts, such as "2 critical, 3 warnings, 1 note in public (the database)", and for migrations how many applied. Passwords in a connection string are never echoed: `summary` and every error name the database only through the same redaction as the CLI. Findings never make the call an error: the agent reads `counts`. The result is a tool error, with one sentence saying what to do, when the call can't run: no source or more than one, `scratch` or `strict` without `migrations`, an unreadable snapshot, a database or Docker that can't be reached, or (with `strict`) a migration that failed to apply. Nothing is exit-coded: where the CLI exits 1 for a critical finding, the tool returns it as a normal result.
 
