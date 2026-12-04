@@ -27,7 +27,9 @@ Usage:
                                     Find the leaks in an existing database: tables anyone can
                                     read, open policies, views and functions that skip
                                     row-level security. --print-query prints the read-only
-                                    query, to run in the Supabase SQL editor without psql
+                                    query, to run in the Supabase SQL editor without psql.
+                                    --guests: anonymous sign-ins are on (read from the
+                                    project config with --local and --migrations)
   svetra infer (--db URL | --local | --snapshot FILE) [--schema public,...] [--out FILE] [--force]
                                     Draft a svetra.yaml from an existing database: entities,
                                     fields, constraints, indexes. Whatever it can't translate
@@ -516,6 +518,7 @@ fn inspect(command: &str, args: &[String]) -> ExitCode {
     let (mut migrations, mut scratch, mut strict): (Option<String>, Option<String>, bool) =
         (None, None, false);
     let (mut out, mut force) = (None, false);
+    let (mut local, mut guests) = (false, false);
     let mut schemas = vec!["public".to_string()];
     let mut it = args.iter().peekable();
     while let Some(a) = it.next() {
@@ -531,7 +534,9 @@ fn inspect(command: &str, args: &[String]) -> ExitCode {
                 migrations = Some(dir);
             }
             "--print-query" => print = true,
+            "--guests" if !infer => guests = true,
             "--local" => {
+                local = true;
                 db = Some("postgresql://postgres:postgres@127.0.0.1:54322/postgres".to_string())
             }
             "--db" | "--snapshot" | "--schema" | "--scratch" | "--out"
@@ -577,13 +582,20 @@ fn inspect(command: &str, args: &[String]) -> ExitCode {
     if infer {
         return infer_draft(db, snapshot, &schemas, out, force);
     }
+    // The database can't say whether anonymous sign-ins are on. A local config file can, for the
+    // local database and for migrations beside it; for anything else only `--guests` does.
+    let project = match &migrations {
+        Some(dir) => svetra::project::of_migrations(std::path::Path::new(dir)),
+        None => local.then(|| std::path::PathBuf::from(".")),
+    };
+    let guests = guests || project.is_some_and(|dir| svetra::doctor::auth::guests(&dir));
     let source = match (migrations, db, snapshot) {
         (Some(dir), _, _) => svetra::inspect::Source::Migrations { dir, scratch },
         (None, Some(url), None) => svetra::inspect::Source::Db(url),
         (None, None, Some(f)) => svetra::inspect::Source::Snapshot(f),
         _ => return usage("check needs one of --db URL, --local or --snapshot FILE"),
     };
-    let report = match svetra::inspect::run(&source, &schemas) {
+    let report = match svetra::inspect::run(&source, &schemas, guests) {
         Ok(r) => r,
         Err(svetra::inspect::CheckError::Usage(m)) => return usage(&m),
         Err(svetra::inspect::CheckError::Fail(m)) => {

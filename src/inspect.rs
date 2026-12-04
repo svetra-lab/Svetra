@@ -632,12 +632,18 @@ impl Report {
 }
 
 /// Run the check: read the snapshot from `source` and find the leaks in it. Read-only.
-pub fn run(source: &Source, schemas: &[String]) -> Result<Report, CheckError> {
-    run_query(source, schemas, &query(schemas))
+/// `guests` says anonymous sign-ins are on, which the database can't tell.
+pub fn run(source: &Source, schemas: &[String], guests: bool) -> Result<Report, CheckError> {
+    run_query(source, schemas, &query(schemas), guests)
 }
 
 /// `run` with another query: `svetra doctor` passes `doctor_query`, which is `check`'s plus buckets.
-pub fn run_query(source: &Source, schemas: &[String], query: &str) -> Result<Report, CheckError> {
+pub fn run_query(
+    source: &Source,
+    schemas: &[String],
+    query: &str,
+    guests: bool,
+) -> Result<Report, CheckError> {
     let (text, migrations, label) = match source {
         Source::Db(url) => {
             let out = std::process::Command::new("psql")
@@ -690,7 +696,7 @@ pub fn run_query(source: &Source, schemas: &[String], query: &str) -> Result<Rep
     } else {
         match serde_json::from_str::<Value>(text.trim()) {
             Ok(snap) => (
-                findings(&snap),
+                findings_with(&snap, guests),
                 snap["tables"].as_array().is_some_and(|t| !t.is_empty()),
                 snap["buckets"].as_array().cloned().unwrap_or_default(),
             ),
