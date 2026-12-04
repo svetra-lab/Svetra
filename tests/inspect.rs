@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 use std::process::Command;
-use svetra::inspect::{Severity, findings, query, redact};
+use svetra::inspect::{Severity, findings, findings_with, query, redact};
 
 fn leaky() -> Value {
     serde_json::from_str(include_str!("fixtures/check/leaky_app.json")).unwrap()
@@ -240,4 +240,101 @@ fn a_materialized_view_is_told_to_revoke_not_to_alter_view() {
             .fix
             .starts_with("alter view public.mv")
     );
+}
+
+/// One table, row-level security on, every privilege for `authenticated`.
+fn guest_snapshot(policies: Value) -> Value {
+    let all = json!({ "select": true, "insert": true, "update": true, "delete": true });
+    let none = json!({ "select": false, "insert": false, "update": false, "delete": false });
+    json!({ "views": [], "functions": [], "policies": policies, "tables": [
+        { "schema": "public", "name": "notes", "rls": true, "anon": none, "authenticated": all }
+    ]})
+}
+
+fn guest_policy(kind: &str, role: &str, cmd: &str, cond: &str) -> Value {
+    json!({ "schema": "public", "table": "notes", "name": "p", "permissive": kind,
+        "roles": [role], "cmd": cmd, "using": cond, "check": cond })
+}
+
+fn kinds(snap: &Value, guests: bool) -> Vec<&'static str> {
+    findings_with(snap, guests).iter().map(|f| f.kind).collect()
+}
+
+#[test]
+fn signed_in_rules_are_reported_only_when_guests_are_on() {
+    let read = guest_snapshot(json!([guest_policy(
+        "PERMISSIVE",
+        "authenticated",
+        "SELECT",
+        "true"
+    )]));
+    assert!(kinds(&read, false).is_empty());
+    assert_eq!(kinds(&read, true), ["guest_read"]);
+    let insert = guest_snapshot(json!([guest_policy(
+        "PERMISSIVE",
+        "authenticated",
+        "INSERT",
+        "true"
+    )]));
+    assert_eq!(kinds(&insert, true), ["guest_insert"]);
+}
+
+#[test]
+fn the_auth_role_condition_counts_with_or_without_a_to_clause() {
+    for cond in [
+        "(auth.role() = 'authenticated'::text)",
+        "(( SELECT auth.role() AS role) = 'authenticated'::text)",
+    ] {
+        for role in ["authenticated", "public"] {
+            let s = guest_snapshot(json!([guest_policy("PERMISSIVE", role, "SELECT", cond)]));
+            assert_eq!(kinds(&s, true), ["guest_read"], "{role} {cond}");
+        }
+    }
+    // Narrower than "signed in": not reported.
+    let own = guest_snapshot(json!([guest_policy(
+        "PERMISSIVE",
+        "authenticated",
+        "SELECT",
+        "(auth.uid() = owner)"
+    )]));
+    assert!(kinds(&own, true).is_empty());
+    // `true` for everyone is already `open_read`, not a second finding.
+    let public = guest_snapshot(json!([guest_policy(
+        "PERMISSIVE",
+        "public",
+        "SELECT",
+        "true"
+    )]));
+    assert_eq!(kinds(&public, true), ["open_read"]);
+}
+
+#[test]
+fn a_restrictive_is_anonymous_policy_keeps_guests_out() {
+    let guard = "((( SELECT (auth.jwt() ->> 'is_anonymous'::text)))::boolean IS FALSE)";
+    let with = |cmd: &str| {
+        guest_snapshot(json!([
+            guest_policy("PERMISSIVE", "authenticated", "SELECT", "true"),
+            guest_policy("RESTRICTIVE", "authenticated", cmd, guard),
+        ]))
+    };
+    assert!(kinds(&with("SELECT"), true).is_empty());
+    assert!(kinds(&with("ALL"), true).is_empty());
+    // A guard for another command doesn't cover reads.
+    assert_eq!(kinds(&with("INSERT"), true), ["guest_read"]);
+}
+
+#[test]
+fn a_signed_in_write_says_it_includes_guests() {
+    let s = guest_snapshot(json!([guest_policy(
+        "PERMISSIVE",
+        "authenticated",
+        "UPDATE",
+        "true"
+    )]));
+    assert!(
+        findings_with(&s, true)[0]
+            .message
+            .contains("including guests")
+    );
+    assert!(!findings_with(&s, false)[0].message.contains("guests"));
 }
