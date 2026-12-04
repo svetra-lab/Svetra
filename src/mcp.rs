@@ -117,6 +117,7 @@ fn tools() -> Value {
                 "migrations": { "description": "A folder of migrations, or true for supabase/migrations. Built in a throwaway database (Docker, or `scratch`)", "oneOf": [{ "type": "string" }, { "type": "boolean" }] },
                 "scratch": { "type": "string", "description": "With migrations: an empty database to build them in, instead of Docker" },
                 "strict": { "type": "boolean", "description": "With migrations: a migration that fails to apply is an error" },
+                "guests": { "type": "boolean", "description": "Anonymous sign-ins are on. Read from the project config with local or migrations; pass it for db or snapshot" },
                 "schemas": { "type": "array", "items": { "type": "string" }, "description": "Schemas the API exposes. Default: [\"public\"]" }
             },
             "additionalProperties": false
@@ -308,13 +309,18 @@ fn check(args: &Value) -> Value {
         Ok(s) => s,
         Err(e) => return e,
     };
+    let project = match &migrations {
+        Some(dir) => crate::project::of_migrations(Path::new(dir)),
+        None => local.then(|| std::path::PathBuf::from(".")),
+    };
+    let guests = flag("guests") || project.is_some_and(|dir| crate::doctor::auth::guests(&dir));
     let source = match (migrations, db, snapshot) {
         (Some(dir), _, _) => crate::inspect::Source::Migrations { dir, scratch },
         (None, Some(url), _) => crate::inspect::Source::Db(url),
         (None, None, Some(f)) => crate::inspect::Source::Snapshot(f),
         _ => return err("db must be a connection string."),
     };
-    let report = match crate::inspect::run(&source, &schemas) {
+    let report = match crate::inspect::run(&source, &schemas, guests) {
         Ok(r) => r,
         Err(crate::inspect::CheckError::Usage(m) | crate::inspect::CheckError::Fail(m)) => {
             return err(&m);
