@@ -252,6 +252,25 @@ fn is_local(url: &str) -> bool {
         || host(url).ends_with(".localhost")
 }
 
+/// Whether the project in `dir` has anonymous sign-ins on. `false` when there is no config file or
+/// it can't be read: `check` then says nothing about guests (docs/check.md, Anonymous sign-ins).
+pub fn guests(dir: &Path) -> bool {
+    let jsonc = dir.join(project::CONFIG_JSONC);
+    let config = if jsonc.is_file() {
+        std::fs::read_to_string(jsonc)
+            .ok()
+            .and_then(|src| parse_jsonc(&src))
+    } else {
+        std::fs::read_to_string(dir.join(project::CONFIG))
+            .ok()
+            .and_then(|src| parse(&src).ok())
+    };
+    config.is_some_and(|c| {
+        c.bool("auth", "enable_anonymous_sign_ins")
+            .is_ok_and(|v| v.is_some_and(|(on, _)| on))
+    })
+}
+
 /// Runs the auth checks on `dir`.
 pub fn check(dir: &Path) -> Auth {
     let mut auth = Auth::default();

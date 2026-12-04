@@ -352,3 +352,17 @@ pub fn new_project(name: &str, dir: &Path) -> Result<&'static str, NewFailure> {
         .map_err(|e| NewFailure::Write(format!("cannot write {}: {e}", target.display())))?;
     Ok(about)
 }
+
+/// The project a `supabase/migrations` folder belongs to; `None` for any other folder.
+pub fn of_migrations(dir: &std::path::Path) -> Option<std::path::PathBuf> {
+    let supabase = dir.parent()?;
+    if dir.file_name()? != "migrations" || supabase.file_name()? != "supabase" {
+        return None;
+    }
+    let project = supabase.parent()?;
+    Some(if project.as_os_str().is_empty() {
+        ".".into()
+    } else {
+        project.to_path_buf()
+    })
+}
