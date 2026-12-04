@@ -9,6 +9,7 @@ use super::jwt::{self, Role};
 use super::{Finding, Severity};
 use crate::compile::jsonc;
 use crate::project;
+use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 
 /// What one line holds.
@@ -286,8 +287,8 @@ fn non_public_values(text: &str) -> usize {
             let name = name.trim().to_ascii_uppercase();
             let public =
                 value.starts_with("sb_publishable_") || jwt::role(value) == Some(Role::Anon);
-            let secret_value =
-                value.starts_with("sb_secret_") || jwt::role(value) == Some(Role::Service);
+            let secret_value = !is_local_key(value)
+                && (value.starts_with("sb_secret_") || jwt::role(value) == Some(Role::Service));
             let sensitive = ["SECRET", "PASSWORD", "TOKEN", "PRIVATE", "KEY"]
                 .iter()
                 .any(|w| name.contains(w));
@@ -387,6 +388,22 @@ fn has_db_password(line: &str) -> bool {
     })
 }
 
+/// SHA-256 of the two secret keys every local Supabase uses: the demo `service_role` JWT and the
+/// local `sb_secret_` key, the same on every machine (checked on CLI 3.1.0 and 3.4.0). They are
+/// public, and open nothing but a local stack. Only the hashes are here, never the keys.
+const LOCAL_SECRET_KEYS: [&str; 2] = [
+    "70541e07fd4f900b66e289f5be55c85f9bef1def4924a5b0c518c45ea1688c12",
+    "c85debb55f2f204d868cc1552c42faa143b4c675f61363ab040dd50b5b5304cd",
+];
+
+fn is_local_key(token: &str) -> bool {
+    let hash: String = Sha256::digest(token.as_bytes())
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    LOCAL_SECRET_KEYS.contains(&hash.as_str())
+}
+
 fn scan_line(line: &str, path: &str) -> Vec<Hit> {
     let mut hits = Vec::new();
     let colon = path.ends_with(".yml") || path.ends_with(".yaml") || path.ends_with(".json");
@@ -422,6 +439,9 @@ fn scan_line(line: &str, path: &str) -> Vec<Hit> {
         hits.push(Hit::Secret(VENDORS.len() - 1));
     }
     for token in tokens(line) {
+        if is_local_key(token) {
+            continue;
+        }
         if let Some(tail) = token.strip_prefix("sb_secret_") {
             if tail.len() >= 16 && !is_placeholder(tail) {
                 hits.push(Hit::ServiceKey);
