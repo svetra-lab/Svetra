@@ -79,7 +79,14 @@ from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind in
 'functions', (select coalesce(json_agg(json_build_object('schema', n.nspname, 'name', p.proname, 'args', pg_get_function_identity_arguments(p.oid), \
 'security_definer', p.prosecdef, 'search_path_set', coalesce(exists (select 1 from unnest(p.proconfig) x where x like 'search_path=%'), false), \
 'anon_execute', {fa}, 'authenticated_execute', {fu}) order by n.nspname, p.proname, pg_get_function_identity_arguments(p.oid)), '[]') \
-from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prokind = 'f' and n.nspname in ({list}))",
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prokind = 'f' and n.nspname in ({list})), \
+'privilege_columns', (select coalesce(json_agg(json_build_object('schema', n.nspname, 'table', c.relname, 'column', a.attname, \
+'authenticated_update', case when to_regrole('authenticated') is null then false else has_column_privilege('authenticated', c.oid, a.attnum, 'update') end, \
+'guards', (select coalesce(json_agg(g.prosrc), '[]') from pg_trigger t join pg_proc g on g.oid = t.tgfoid where t.tgrelid = c.oid and not t.tgisinternal and t.tgenabled <> 'D' and (t.tgtype & 19) = 19)) \
+order by n.nspname, c.relname, a.attname), '[]') \
+from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace \
+where c.relkind in ('r', 'p') and c.relrowsecurity and a.attnum > 0 and not a.attisdropped and n.nspname in ({list}) \
+and lower(a.attname) in ('role', 'roles', 'user_role', 'is_admin', 'admin', 'is_superuser', 'is_staff', 'permissions'))",
         roles = roles(&table_priv),
         va = table_priv("anon", "select"),
         vu = table_priv("authenticated", "select"),
@@ -217,6 +224,91 @@ fn guest_findings(snapshot: &Value, policies: &[Value]) -> Vec<Finding> {
                     object: object.clone(),
                 });
             }
+        }
+    }
+    out
+}
+
+/// Whether `cond` is only `auth.uid() = <column>`, however `pg_get_expr` wrote it.
+fn own_row(cond: &Value) -> bool {
+    let bare: String = cond
+        .as_str()
+        .unwrap_or_default()
+        .replace("::text", "")
+        .chars()
+        .filter(|c| !c.is_whitespace() && !matches!(c, '(' | ')'))
+        .collect();
+    let bare = bare.replace("SELECTauth.uidASuid", "auth.uid");
+    let column = |c: &str| !c.is_empty() && c.chars().all(|c| c.is_alphanumeric() || c == '_');
+    bare.split_once('=')
+        .is_some_and(|(a, b)| (a == "auth.uid" && column(b)) || (b == "auth.uid" && column(a)))
+}
+
+/// Whether `text` names `column` as a whole word. `auth.role()` is not a column.
+fn names_column(text: &str, column: &str) -> bool {
+    text.replace("auth.role", "")
+        .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .any(|word| word.eq_ignore_ascii_case(column))
+}
+
+/// `self_promotion` (docs/check.md, People who can promote themselves).
+fn promotion_findings(snapshot: &Value, policies: &[Value]) -> Vec<Finding> {
+    let empty = Vec::new();
+    let mut out = Vec::new();
+    for c in snapshot["privilege_columns"].as_array().unwrap_or(&empty) {
+        let column = s(c, "column");
+        let guarded = c["guards"].as_array().is_some_and(|g| {
+            g.iter()
+                .any(|src| names_column(src.as_str().unwrap_or_default(), column))
+        });
+        if !b(c, "authenticated_update") || guarded {
+            continue;
+        }
+        // The update policies of this table that apply to a signed-in person.
+        let updates: Vec<&Value> = policies
+            .iter()
+            .filter(|p| {
+                s(p, "schema") == s(c, "schema")
+                    && s(p, "table") == s(c, "table")
+                    && matches!(s(p, "cmd"), "UPDATE" | "ALL")
+                    && roles(p)
+                        .iter()
+                        .any(|r| r == "authenticated" || r == "public")
+            })
+            .collect();
+        // What a new row must satisfy: `with check`, or `using` when there is none.
+        let new_row = |p: &Value| {
+            let check = s(p, "check");
+            if check.is_empty() {
+                s(p, "using").to_string()
+            } else {
+                check.to_string()
+            }
+        };
+        if updates
+            .iter()
+            .any(|p| s(p, "permissive") == "RESTRICTIVE" && names_column(&new_row(p), column))
+        {
+            continue;
+        }
+        let object = format!("{}.{}", s(c, "schema"), s(c, "table"));
+        for p in updates.iter().filter(|p| {
+            s(p, "permissive") == "PERMISSIVE"
+                && own_row(&p["using"])
+                && !names_column(&new_row(p), column)
+        }) {
+            out.push(Finding {
+                kind: "self_promotion",
+                severity: Severity::Warning,
+                message: format!(
+                    "A signed-in person can change {column} in their own row of {object} (policy {}). If the app trusts that column, they can give themselves more access.",
+                    s(p, "name")
+                ),
+                fix: format!(
+                    "`revoke update on {object} from authenticated;` then grant update on the columns people may change, leaving out {column}."
+                ),
+                object: object.clone(),
+            });
         }
     }
     out
@@ -439,6 +531,7 @@ pub fn findings_with(snapshot: &Value, guests: bool) -> Vec<Finding> {
             });
         }
     }
+    out.extend(promotion_findings(snapshot, &policies));
     if guests {
         out.extend(guest_findings(snapshot, &policies));
     }
