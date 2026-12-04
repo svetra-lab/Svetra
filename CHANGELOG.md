@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **`check` says when "signed-in" includes strangers.** With Supabase's anonymous sign-ins on, anyone gets the `authenticated` role without an email, and a table every signed-in person can read was reported as nothing found. `check` now warns `guest_read` and `guest_insert` for such tables (including `auth.role() = 'authenticated'` with no `to` clause), and `signed_in_write` says "including guests". A restrictive `is_anonymous` policy silences them. `--local`, `--migrations` and `doctor` read the setting from the project config; `--db` and `--snapshot` need the new `--guests` flag (`guests` on the MCP tool). With guests off or unknown the output is unchanged.
 - **`doctor` reads `supabase/config.jsonc`.** For a project on Supabase CLI 3.4 or later it listed the sign-in settings under "Not checked", so email confirmation, weak passwords, anonymous sign-ins, open sign-up, MFA and redirect URLs were never judged. It now reports them from `config.jsonc` with the line of each and fixes written as JSON. `config.toml` output is unchanged.
 
 ## 0.8.7 (2026-12-03)
