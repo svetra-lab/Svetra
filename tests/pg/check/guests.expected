@@ -1,0 +1,4 @@
+guest_insert public.adds
+guest_read public.open_to_members
+guest_read public.role_no_to
+guest_read public.role_select
