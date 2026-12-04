@@ -10,6 +10,7 @@ This document specifies `svetra check`, which reads the access configuration of 
 svetra check --db URL        [--schema public,...] [--json]
 svetra check --local         [--schema public,...] [--json]
 svetra check --snapshot FILE [--schema public,...] [--json]
+# each also takes --guests: anonymous sign-ins are on (Findings, Anonymous sign-ins)
 svetra check --print-query   [--schema public,...]
 svetra check --migrations [DIR] [--scratch URL] [--strict] [--schema public,...] [--json]
 ```
@@ -52,6 +53,27 @@ Each finding has a stable `kind`, a severity, the object, a message in plain Eng
 | `definer_function` | warning when `anon` can call it, otherwise info | A `SECURITY DEFINER` function the API can call | "Anyone on the internet can call public.transfer, which runs with its owner's rights. Check it validates the caller." |
 | `mutable_search_path` | warning | A `SECURITY DEFINER` function without a fixed `search_path` | "public.transfer has no fixed search_path, so a caller can make it run their own code." |
 | `no_policy` | info | Row-level security is on, the API has privileges, and there are no policies | "Nobody can reach public.audit through the API: row-level security is on with no policies. Intended?" |
+
+### Anonymous sign-ins (guests)
+
+With Supabase's anonymous sign-ins on, anyone can get the `authenticated` role without giving an email, so "signed-in people" includes strangers. When `check` knows they are on, it also reports:
+
+| Kind | Severity | When | Message, for example |
+|---|---|---|---|
+| `guest_read` | warning | Row-level security is on, `authenticated` can select, and a permissive `SELECT` or `ALL` policy lets every signed-in person read | "Anyone can read every row of public.notes by signing in as a guest (policy members_read): anonymous sign-ins are on." |
+| `guest_insert` | warning | The same for `insert` and an `INSERT` policy | "Anyone can add rows to public.notes by signing in as a guest (policy members_add): anonymous sign-ins are on." |
+
+"Lets every signed-in person" means a policy for `authenticated` whose condition is `true` or `auth.role() = 'authenticated'`, or a policy for `public` (no `to` clause) whose condition is `auth.role() = 'authenticated'`. A `public` or `anon` policy with `true` is already `open_read` or `open_insert`. `signed_in_write` keeps its kind and severity, and its message adds "including guests".
+
+Nothing is reported for a table whose restrictive policy, for that command and for `authenticated` or `public`, mentions `is_anonymous`. This is a text match: it can't tell whether the condition really keeps guests out.
+
+The setting is not in the database catalog:
+
+- **`--local` and `--migrations`** read `supabase/config.jsonc`, else `supabase/config.toml`. `--local` reads the one in the current folder; `--migrations DIR` the one beside `DIR`, when `DIR` is a `supabase/migrations` folder.
+- **`--db` and `--snapshot`** don't know it, because a local file says nothing certain about a hosted project. Pass `--guests` if anonymous sign-ins are on.
+- **`doctor`** with a database uses the setting it reads for its sign-in checks.
+
+Guests off or unknown: the output is unchanged. Views, functions and storage are not judged for guests.
 
 A table, view or function the API roles have no privileges on is never reported: it can't be reached.
 
