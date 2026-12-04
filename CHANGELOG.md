@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **`doctor` finds secrets written into `supabase/config.jsonc`.** A literal OAuth or SMTP secret, or `jwt_secret`, in the file Supabase CLI 3.4 creates was not reported; it is now, as in `config.toml`.
+
 ## 0.8.8 (2026-12-04)
 
 `check` now says when "signed-in" includes strangers, and `doctor` reads the sign-in settings Supabase CLI 3.4 writes. If you allow anonymous sign-ins, run `check` again.
