@@ -289,7 +289,10 @@ pub fn run(dir: &Path, source: Option<&Source>, schemas: &[String]) -> Result<Re
         )));
     }
     let checked = source
-        .map(|s| inspect::run_query(s, schemas, &inspect::doctor_query(schemas)))
+        .map(|s| {
+            let query = inspect::doctor_query(schemas);
+            inspect::run_query(s, schemas, &query, auth::guests(dir))
+        })
         .transpose()?;
     let files = files::walk(dir);
     let mut git = files::Git::open(dir);
