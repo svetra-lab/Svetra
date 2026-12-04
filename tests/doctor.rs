@@ -654,3 +654,29 @@ fn usage_errors_exit_2() {
     }
     assert_eq!(svetra(&["doctor", "a", "b"]).status.code(), Some(2));
 }
+
+#[test]
+fn literal_secrets_in_config_jsonc_are_reported_like_config_toml() {
+    let p = Project::new("config-jsonc").init();
+    p.write(
+        "supabase/config.jsonc",
+        "{\n  \"auth\": {\n    // \"secret\": \"commented-out-hunter2\",\n    \"jwt_secret\": \"hunter2-signing-hunter2-signing-hunter2\",\n    \"external\": {\n      \"google\": { \"secret\": \"GOCSPX-hunter2hunter2\" },\n      \"github\": { \"secret\": \"env(SUPABASE_AUTH_EXTERNAL_GITHUB_SECRET)\" }\n    },\n    \"password_requirements\": \"\"\n  }\n}\n",
+    );
+    p.track("supabase/config.jsonc");
+    let (code, v) = p.json();
+    assert_eq!(code, 1, "tracked: critical");
+    let found = found(&v);
+    for expected in [
+        finding("config_secret", "supabase/config.jsonc:6", "critical"),
+        finding("jwt_secret_exposed", "supabase/config.jsonc:4", "critical"),
+    ] {
+        assert!(found.contains(&expected), "{found:?}");
+    }
+    assert_no_secret(
+        &p,
+        &[
+            "GOCSPX-hunter2hunter2",
+            "hunter2-signing-hunter2-signing-hunter2",
+        ],
+    );
+}

@@ -7,6 +7,7 @@
 use super::files::{File, Git};
 use super::jwt::{self, Role};
 use super::{Finding, Severity};
+use crate::compile::jsonc;
 use crate::project;
 use std::collections::HashSet;
 
@@ -177,6 +178,15 @@ pub fn check(files: &[File], git: Option<&Git>) -> Vec<Finding> {
                 }
             }
         }
+        if file.path == project::CONFIG_JSONC {
+            for e in jsonc::entries(&file.text).unwrap_or_default() {
+                let key = e.key.to_ascii_lowercase();
+                let literal = e.value.strip_prefix('"').and_then(|v| v.strip_suffix('"'));
+                if names_a_secret(&key) && literal.is_some_and(|v| !is_placeholder(v)) {
+                    out.push(config_secret(&file.path, e.line, &key, tracked));
+                }
+            }
+        }
         if let Some(git) = git.filter(|_| is_env_file(&file.path)) {
             if git.tracked(&file.path) {
                 let critical = out[first..]
@@ -199,17 +209,22 @@ pub fn check(files: &[File], git: Option<&Git>) -> Vec<Finding> {
 fn config_secret_key(line: &str) -> Option<String> {
     let (key, value) = line.split_once('=')?;
     let key = key.trim().to_ascii_lowercase();
-    if key.starts_with('#') || key.starts_with('[') || key == "jwt_secret" {
+    if key.starts_with('#') || key.starts_with('[') {
         return None;
     }
-    let named_like_a_secret = key.contains("secret")
-        || key == "pass"
-        || key == "password"
-        || key.ends_with("_password")
-        || key.contains("api_key")
-        || key.contains("auth_token");
     let value = value.trim().strip_prefix('"')?.split('"').next()?;
-    (named_like_a_secret && !is_placeholder(value)).then_some(key)
+    (names_a_secret(&key) && !is_placeholder(value)).then_some(key)
+}
+
+/// A config key, lower-cased, that holds a secret. `jwt_secret` is `jwt_secret_exposed`'s.
+fn names_a_secret(key: &str) -> bool {
+    key != "jwt_secret"
+        && (key.contains("secret")
+            || key == "pass"
+            || key == "password"
+            || key.ends_with("_password")
+            || key.contains("api_key")
+            || key.contains("auth_token"))
 }
 
 fn config_secret(path: &str, line: usize, key: &str, tracked: bool) -> Finding {
@@ -230,7 +245,12 @@ fn config_secret(path: &str, line: usize, key: &str, tracked: bool) -> Finding {
             }
         ),
         fix: format!(
-            "use `env(NAME)` instead, for example `{key} = \"env(SUPABASE_AUTH_SECRET)\"`, and keep the value in a .env file that isn't committed. If it was ever committed, rotate it."
+            "use `env(NAME)` instead, for example `{}`, and keep the value in a .env file that isn't committed. If it was ever committed, rotate it.",
+            if path == project::CONFIG_JSONC {
+                format!("\"{key}\": \"env(SUPABASE_AUTH_SECRET)\"")
+            } else {
+                format!("{key} = \"env(SUPABASE_AUTH_SECRET)\"")
+            }
         ),
         file: path.to_string(),
         line: Some(line),
@@ -373,6 +393,8 @@ fn scan_line(line: &str, path: &str) -> Vec<Hit> {
     let jwt_secret = assigned(line, "SUPABASE_JWT_SECRET", colon).or_else(|| {
         if path.ends_with("config.toml") {
             assigned(line, "jwt_secret", false)
+        } else if path.ends_with("config.jsonc") {
+            assigned(line, "jwt_secret", true)
         } else {
             None
         }
