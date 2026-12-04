@@ -117,5 +117,15 @@ anon="${keys% *}"
 rpc="{\"invoice\":\"$inv\",\"paid\":50,\"event_id\":\"evt-9\"}"
 expect 401 "the anon key can't call it directly" -X POST "$api/rest/v1/rpc/payment_received" -H "apikey: $anon" -H "Authorization: Bearer $anon" -H "Content-Type: application/json" -d "$rpc"
 
+# The CLI writes its local demo keys under supabase/.temp: doctor must not call them leaked. The
+# first test makes sure there is a key there, so this can't pass for want of one to find.
+grep -rqE 'sb_secret_|eyJ' supabase/.temp || { echo "the CLI wrote no keys to test with"; exit 1; }
+report="$("$bin" doctor . --json || true)"
+if grep -q '"service_key_exposed"' <<<"$report"; then
+  echo "  FAILED: doctor reports the local Supabase's own demo keys as leaked"; fail=1
+else
+  echo "  ok: doctor doesn't report the local demo keys"
+fi
+
 [ "$fail" = 0 ] || { echo "webhook-check: some calls got the wrong answer"; exit 1; }
 echo "ok: the webhook functions check who is calling, and reach the database only through the service key"
