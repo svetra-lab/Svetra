@@ -156,6 +156,7 @@ Any other file is **server-side**.
 - A key is judged by what it decodes to or by its prefix, never by its variable name or by looking random. There is no entropy guessing: a long random string isn't reported for being long.
 - A server-side, git-ignored `.env` holding the service key is where that key belongs, and isn't reported.
 - Placeholders, `env(...)` references and the local database's defaults are skipped.
+- The two secret keys every local Supabase uses (the demo `service_role` token and the local `sb_secret_` key) are skipped wherever they are: the CLI prints them and writes them under `supabase/.temp`. They are matched exactly, so any other key is reported. A self-hosted server still running on these public keys is therefore **not** reported.
 - One finding per file, kind and line.
 - A suppressions file isn't in version 0.1 (see the end), so each rule has to be right on its own.
 
