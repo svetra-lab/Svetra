@@ -75,6 +75,16 @@ The setting is not in the database catalog:
 
 Guests off or unknown: the output is unchanged. Views, functions and storage are not judged for guests.
 
+### People who can promote themselves
+
+A policy that lets people update their own row lets them update every column of it they have the privilege on. If one of those is `role` or `is_admin`, and the app trusts it, anyone signed in can give themselves more access.
+
+| Kind | Severity | When | Message, for example |
+|---|---|---|---|
+| `self_promotion` | warning | A column named `role`, `roles`, `user_role`, `is_admin`, `admin`, `is_superuser`, `is_staff` or `permissions` that `authenticated` can update, and a permissive `UPDATE` or `ALL` policy for `authenticated` or `public` whose condition is only `auth.uid() = <column>` | "A signed-in person can change role in their own row of public.profiles (policy edit_own). If the app trusts that column, they can give themselves more access." |
+
+Not reported when something names the column: the policy's `with check`, a restrictive `UPDATE` policy, or the function of a `before update` row trigger. A column grant that leaves it out also silences it. These are text matches: they can't tell whether the guard is right. It is a warning because `check` can't see whether the app trusts the column. A condition with more than the ownership test, a column under another name, and inserting a first row with a chosen role are not judged. A snapshot saved by an older version has no column list, so it reports none.
+
 A table, view or function the API roles have no privileges on is never reported: it can't be reached.
 
 ### A policy written for the service role
