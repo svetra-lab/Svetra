@@ -338,3 +338,47 @@ fn a_signed_in_write_says_it_includes_guests() {
     );
     assert!(!findings_with(&s, false)[0].message.contains("guests"));
 }
+
+#[test]
+fn the_guests_flag_and_the_project_config_turn_the_guest_findings_on() {
+    let dir = std::env::temp_dir().join(format!("svetra-guests-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("supabase")).unwrap();
+    let snap = dir.join("snap.json");
+    let policy = guest_policy("PERMISSIVE", "authenticated", "SELECT", "true");
+    std::fs::write(&snap, guest_snapshot(json!([policy])).to_string()).unwrap();
+    let run = |extra: &[&str]| {
+        let mut args = vec!["check", "--snapshot", snap.to_str().unwrap()];
+        args.extend(extra);
+        String::from_utf8(svetra(&args).stdout).unwrap()
+    };
+    // A local config says nothing about a snapshot: only the flag does.
+    assert!(!run(&[]).contains("as a guest"));
+    assert!(run(&["--guests"]).contains("signing in as a guest"));
+
+    assert!(!svetra::doctor::auth::guests(&dir), "no config file");
+    let write = |name: &str, body: &str| std::fs::write(dir.join("supabase").join(name), body);
+    write("config.toml", "[auth]\nenable_anonymous_sign_ins = true\n").unwrap();
+    assert!(svetra::doctor::auth::guests(&dir));
+    // config.jsonc is the file the CLI uses when both are there.
+    write(
+        "config.jsonc",
+        "{ \"auth\": { \"enable_anonymous_sign_ins\": false } }",
+    )
+    .unwrap();
+    assert!(!svetra::doctor::auth::guests(&dir));
+    write(
+        "config.jsonc",
+        "{\n  // guests\n  \"auth\": { \"enable_anonymous_sign_ins\": true }\n}",
+    )
+    .unwrap();
+    assert!(svetra::doctor::auth::guests(&dir));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn only_a_supabase_migrations_folder_has_a_project() {
+    let of = |p: &str| svetra::project::of_migrations(std::path::Path::new(p));
+    assert_eq!(of("supabase/migrations"), Some(".".into()));
+    assert_eq!(of("app/supabase/migrations/"), Some("app".into()));
+    assert_eq!(of("db/migrations"), None);
+}
