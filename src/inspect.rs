@@ -124,8 +124,111 @@ pub(crate) fn roles(p: &Value) -> Vec<String> {
     }
 }
 
+/// `auth.role() = 'authenticated'`, however `pg_get_expr` wrote it: a condition every
+/// signed-in person meets, guests included.
+fn any_signed_in(cond: &Value) -> bool {
+    let bare: String = cond
+        .as_str()
+        .unwrap_or_default()
+        .replace("::text", "")
+        .chars()
+        .filter(|c| !c.is_whitespace() && !matches!(c, '(' | ')'))
+        .collect();
+    matches!(
+        bare.as_str(),
+        "auth.role='authenticated'" | "SELECTauth.roleASrole='authenticated'"
+    )
+}
+
+/// Whether a restrictive policy on the same table, for `cmd`, mentions `is_anonymous`.
+fn guests_kept_out(policies: &[Value], policy: &Value, cmd: &str) -> bool {
+    policies.iter().any(|r| {
+        s(r, "permissive") == "RESTRICTIVE"
+            && s(r, "schema") == s(policy, "schema")
+            && s(r, "table") == s(policy, "table")
+            && (s(r, "cmd") == cmd || s(r, "cmd") == "ALL")
+            && roles(r)
+                .iter()
+                .any(|x| x == "authenticated" || x == "public")
+            && format!("{} {}", s(r, "using"), s(r, "check")).contains("is_anonymous")
+    })
+}
+
+/// `guest_read` and `guest_insert` (docs/check.md, Anonymous sign-ins).
+fn guest_findings(snapshot: &Value, policies: &[Value]) -> Vec<Finding> {
+    let empty = Vec::new();
+    let tables = snapshot["tables"].as_array().unwrap_or(&empty);
+    let mut out = Vec::new();
+    for p in policies {
+        if s(p, "permissive") != "PERMISSIVE" {
+            continue;
+        }
+        let rs = roles(p);
+        let public = rs.iter().any(|r| r == "public");
+        if !public && !rs.iter().any(|r| r == "authenticated") {
+            continue;
+        }
+        let Some(table) = tables
+            .iter()
+            .find(|t| s(t, "schema") == s(p, "schema") && s(t, "name") == s(p, "table"))
+        else {
+            continue;
+        };
+        if !b(table, "rls") {
+            continue;
+        }
+        let object = format!("{}.{}", s(p, "schema"), s(p, "table"));
+        // `true` for `public` or `anon` is already open to people with no session at all.
+        let open = |cond: &Value| {
+            any_signed_in(cond) || (!public && !rs.iter().any(|r| r == "anon") && always(cond))
+        };
+        let cmd = s(p, "cmd");
+        for (kind, command, privilege, applies, cond, verb) in [
+            (
+                "guest_read",
+                "SELECT",
+                "select",
+                matches!(cmd, "SELECT" | "ALL"),
+                &p["using"],
+                "read every row of",
+            ),
+            (
+                "guest_insert",
+                "INSERT",
+                "insert",
+                cmd == "INSERT",
+                &p["check"],
+                "add rows to",
+            ),
+        ] {
+            if applies
+                && open(cond)
+                && table["authenticated"][privilege].as_bool() == Some(true)
+                && !guests_kept_out(policies, p, command)
+            {
+                out.push(Finding {
+                    kind,
+                    severity: Severity::Warning,
+                    message: format!(
+                        "Anyone can {verb} {object} by signing in as a guest (policy {}): anonymous sign-ins are on.",
+                        s(p, "name")
+                    ),
+                    fix: "Turn anonymous sign-ins off, or add a restrictive policy: `as restrictive ... ((select (auth.jwt()->>'is_anonymous')::boolean) is false)`.".into(),
+                    object: object.clone(),
+                });
+            }
+        }
+    }
+    out
+}
+
 /// Every finding in a snapshot, most severe first, then by object (docs/check.md, Findings).
 pub fn findings(snapshot: &Value) -> Vec<Finding> {
+    findings_with(snapshot, false)
+}
+
+/// `findings`, with what the catalog can't say: whether anonymous sign-ins are on.
+pub fn findings_with(snapshot: &Value, guests: bool) -> Vec<Finding> {
     let mut out = Vec::new();
     let empty = Vec::new();
     let list = |k: &str| snapshot[k].as_array().unwrap_or(&empty).clone();
@@ -248,7 +351,12 @@ pub fn findings(snapshot: &Value) -> Vec<Finding> {
                 kind: "signed_in_write",
                 severity: Severity::Warning,
                 message: format!(
-                    "Every signed-in person can change every row of {object} (policy {name}).{backend_note}"
+                    "Every signed-in person{} can change every row of {object} (policy {name}).{backend_note}",
+                    if guests && !guests_kept_out(&policies, p, if cmd == "ALL" { "UPDATE" } else { cmd }) {
+                        ", including guests,"
+                    } else {
+                        ""
+                    }
                 ),
                 fix: backend_fix.unwrap_or("Limit it to the row's owner or a role, such as owner = auth.uid().").into(),
                 object: object.clone(),
@@ -330,6 +438,9 @@ pub fn findings(snapshot: &Value) -> Vec<Finding> {
                 object,
             });
         }
+    }
+    if guests {
+        out.extend(guest_findings(snapshot, &policies));
     }
     out.sort_by(|a, b| {
         a.severity
