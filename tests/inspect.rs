@@ -382,3 +382,62 @@ fn only_a_supabase_migrations_folder_has_a_project() {
     assert_eq!(of("app/supabase/migrations/"), Some("app".into()));
     assert_eq!(of("db/migrations"), None);
 }
+
+#[test]
+fn self_promotion_is_reported_only_when_nothing_names_the_column() {
+    let policy = |kind: &str, using: &str, check: Value| {
+        json!({ "schema": "public", "table": "profiles", "name": "p", "permissive": kind,
+            "roles": ["authenticated"], "cmd": "UPDATE", "using": using, "check": check })
+    };
+    let snap = |update: bool, guards: Value, policies: Value| {
+        json!({ "tables": [], "views": [], "functions": [], "policies": policies,
+            "privilege_columns": [{ "schema": "public", "table": "profiles", "column": "role",
+                "authenticated_update": update, "guards": guards }] })
+    };
+    let own = policy("PERMISSIVE", "(auth.uid() = id)", Value::Null);
+    let found = |s: Value| kinds(&s, false) == ["self_promotion"];
+    assert!(found(snap(true, json!([]), json!([own]))));
+    // `auth.role()` isn't the column, and a trigger about something else guards nothing.
+    assert!(found(snap(
+        true,
+        json!(["begin new.updated_at := now(); return new; end"]),
+        json!([policy(
+            "PERMISSIVE",
+            "(( SELECT auth.uid() AS uid) = id)",
+            json!("(auth.role() = 'authenticated'::text)")
+        )])
+    )));
+    for quiet in [
+        snap(false, json!([]), json!([own])),
+        snap(true, json!(["if new.role <> old.role then"]), json!([own])),
+        snap(
+            true,
+            json!([]),
+            json!([policy(
+                "PERMISSIVE",
+                "(auth.uid() = id)",
+                json!("(role = 'member'::text)")
+            )]),
+        ),
+        snap(
+            true,
+            json!([]),
+            json!([
+                own,
+                policy("RESTRICTIVE", "true", json!("(role = 'member'::text)"))
+            ]),
+        ),
+        // Not only an ownership test: an admin's policy, say.
+        snap(
+            true,
+            json!([]),
+            json!([policy(
+                "PERMISSIVE",
+                "(EXISTS ( SELECT 1 FROM admins WHERE (admins.id = auth.uid())))",
+                Value::Null
+            )]),
+        ),
+    ] {
+        assert!(kinds(&quiet, false).is_empty(), "{quiet}");
+    }
+}
