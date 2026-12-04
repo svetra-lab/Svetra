@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.8.9 (2026-12-04)
+
+`check` now finds people who can give themselves a role, and `doctor` finds secrets written into `config.jsonc`. Run `check` again if any table has a `role` or `is_admin` column.
 
 - **`check` finds people who can promote themselves.** A policy such as `using (auth.uid() = id)` lets a signed-in person update their own `role` or `is_admin` column too. `check` now warns `self_promotion` unless a `with check`, a column grant, a restrictive policy or a trigger covers that column. Re-run `check --print-query` for saved snapshots.
 - **`doctor` finds secrets written into `supabase/config.jsonc`.** A literal OAuth or SMTP secret, or `jwt_secret`, in the file Supabase CLI 3.4 creates was not reported; it is now, as in `config.toml`.
