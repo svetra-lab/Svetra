@@ -88,3 +88,15 @@ if [ "$found" != "$(cat "$root/tests/pg/check/guests.expected")" ]; then
   echo "unexpected guest findings:"; diff <(echo "$found") "$root/tests/pg/check/guests.expected" || true; exit 1
 fi
 echo "ok: check --guests finds exactly the tables a guest can reach"
+
+# Self-promotion: `check` reports exactly the tables where a signed-in person can change their role.
+rm -f supabase/migrations/*.sql
+cp "$root/tests/pg/check/promotion.sql" supabase/migrations/20260101000000_promotion.sql
+$supabase db reset >/dev/null 2>&1
+"$bin" check --print-query | docker exec -i "$db" psql -U postgres -d postgres -X -A -t -q -v ON_ERROR_STOP=1 > "$work/promotion.snapshot.json"
+found="$("$bin" check --snapshot "$work/promotion.snapshot.json" --json |
+  python3 -c 'import json,sys; print("\n".join(sorted(f["kind"]+" "+f["object"] for f in json.load(sys.stdin)["findings"] if f["kind"] == "self_promotion")))')"
+if [ "$found" != "$(cat "$root/tests/pg/check/promotion.expected")" ]; then
+  echo "unexpected self-promotion findings:"; diff <(echo "$found") "$root/tests/pg/check/promotion.expected" || true; exit 1
+fi
+echo "ok: check reports self-promotion exactly where it works"
