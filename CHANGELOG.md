@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.8.10 (2026-12-05)
+
+A fix: `doctor` no longer calls your local Supabase's demo keys leaked.
 
 - **`doctor` no longer calls your local Supabase's demo keys leaked.** After `supabase start`, it could report two critical findings on files the CLI wrote under `supabase/.temp`, and say to rotate keys that are public and the same on every machine. Those two exact keys are now skipped; any other service key is reported as before.
 
