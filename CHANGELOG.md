@@ -4,6 +4,10 @@
 
 - **`doctor` no longer calls your local Supabase's demo keys leaked.** After `supabase start`, it could report two critical findings on files the CLI wrote under `supabase/.temp`, and say to rotate keys that are public and the same on every machine. Those two exact keys are now skipped; any other service key is reported as before.
 
+## Unreleased
+
+- **A Claude Code plugin, `supabase-check`.** Install it from this repository and your agent offers `svetra check --migrations` when it changes a Supabase project's access rules, with no `svetra.yaml`. It runs only with your yes.
+
 ## 0.8.9 (2026-12-04)
 
 `check` now finds people who can give themselves a role, and `doctor` finds secrets written into `config.jsonc`. Run `check` again if any table has a `role` or `is_admin` column.
