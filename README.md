@@ -35,6 +35,17 @@ Svetra moves those decisions out of the code and into one small, typed file, `sv
 
 > **Status: early, and in use.** Version 0.8 of the tool. The format is `svetra: "0.1"`. Every release is tested on PostgreSQL 16 and on a real Supabase. See the [roadmap](#roadmap).
 
+## Already building on Supabase with Claude Code?
+
+The `supabase-check` plugin has your agent offer a check when it changes migrations or access rules. It needs no `svetra.yaml`, runs only if you say yes, and reads your migrations, not your live database (Docker needed). In Claude Code:
+
+```
+/plugin marketplace add svetra-lab/Svetra
+/plugin install supabase-check@svetra
+```
+
+A clean result isn't a security review: it doesn't read your app code or storage rules.
+
 ## What it looks like
 
 ```yaml
