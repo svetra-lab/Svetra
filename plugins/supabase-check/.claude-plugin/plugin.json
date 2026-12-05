@@ -1,0 +1,7 @@
+{
+  "name": "supabase-check",
+  "description": "Check who can read and change the data in a Supabase project, from its migrations.",
+  "author": { "name": "svetra-lab" },
+  "homepage": "https://github.com/svetra-lab/Svetra",
+  "license": "MIT"
+}
