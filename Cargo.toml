@@ -9,7 +9,7 @@ homepage = "https://svetra-lab.github.io/Svetra/"
 keywords = ["supabase", "postgres", "row-level-security", "compiler", "cli"]
 categories = ["command-line-utilities", "database", "development-tools"]
 # The crate ships the source, the specs and the schema; not the whitepaper, the test fixtures or the agent evaluation.
-exclude = ["Svetra.pdf", "tests/", "scripts/", ".github/", "npm/", "site/", "eval/"]
+exclude = ["Svetra.pdf", ".claude-plugin/", "plugins/", "tests/", "scripts/", ".github/", "npm/", "site/", "eval/"]
 license = "MIT"
 repository = "https://github.com/svetra-lab/Svetra"
 
