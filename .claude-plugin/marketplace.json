@@ -1,0 +1,12 @@
+{
+  "name": "svetra",
+  "description": "Plugins from Svetra, for people building on Supabase with an agent.",
+  "owner": { "name": "svetra-lab" },
+  "plugins": [
+    {
+      "name": "supabase-check",
+      "source": "./plugins/supabase-check",
+      "description": "Check who can read and change the data in a Supabase project, from its migrations."
+    }
+  ]
+}
