@@ -7,12 +7,12 @@
     "url": "https://github.com/svetra-lab/Svetra",
     "source": "github"
   },
-  "version": "0.8.9",
+  "version": "0.8.10",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "svetra",
-      "version": "0.8.9",
+      "version": "0.8.10",
       "runtimeHint": "npx",
       "packageArguments": [
         { "type": "positional", "value": "mcp" }
