@@ -113,6 +113,7 @@ export const roadmap = [
   { when: "Dec 3", what: "Svetra moved to the svetra-lab organisation; check now tells you to revoke access to an exposed materialized view, where its earlier advice could not run, in v0.8.7", done: true },
   { when: "Dec 4", what: "check warns when anonymous sign-ins let a stranger reach signed-in data, and doctor reads config.jsonc, in v0.8.8", done: true },
   { when: "Dec 4", what: "check warns when a signed-in person can change their own role, and doctor finds secrets in config.jsonc, in v0.8.9", done: true },
+  { when: "Dec 5", what: "doctor stops calling the local Supabase demo keys leaked, in v0.8.10", done: true },
   { when: "Next", what: "A recorded design conversation · svetra view: an interactive map of who can see what", done: false },
   { when: "Early 2027", what: "Measured: tokens and safety with and without Svetra · how many broken rules the access tests catch", done: false },
   { when: "Later", what: "Existing apps: svetra infer and svetra check · safe changes with svetra plan", done: false },
